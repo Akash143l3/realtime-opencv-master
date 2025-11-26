@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Real-time OpenCV Web App</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        video, canvas { border: 1px solid #ccc; margin: 10px; }
+        .controls { margin: 20px 0; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        select { padding: 5px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Real-time Image Processing</h1>
+        
+        <div class="controls">
+            <button onclick="startCamera()">Start Camera</button>
+            <button onclick="stopCamera()">Stop Camera</button>
+            <select id="filterSelect" onchange="changeFilter()">
+                <option value="none">No Filter</option>
+                <option value="grayscale">Grayscale</option>
+                <option value="blur">Blur</option>
+                <option value="edge">Edge Detection</option>
+                <option value="invert">Invert Colors</option>
+            </select>
+        </div>
+        
+        <video id="video" width="640" height="480" autoplay></video>
+        <canvas id="canvas" width="640" height="480"></canvas>
+    </div>
+
+    <script>
+        let video = document.getElementById('video');
+        let canvas = document.getElementById('canvas');
+        let ctx = canvas.getContext('2d');
+        let stream = null;
+        let animationId = null;
+        let currentFilter = 'none';
+
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                video.play();
+                processVideo();
+            } catch (err) {
+                alert('Camera access denied or not available');
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        }
+
+        function changeFilter() {
+            currentFilter = document.getElementById('filterSelect').value;
+        }
+
+        function processVideo() {
+            if (video.videoWidth > 0 && video.videoHeight > 0) {
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                if (currentFilter !== 'none') {
+                    let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    applyFilter(imageData, currentFilter);
+                    ctx.putImageData(imageData, 0, 0);
+                }
+            }
+            animationId = requestAnimationFrame(processVideo);
+        }
+
+        function applyFilter(imageData, filter) {
+            let data = imageData.data;
+            
+            switch(filter) {
+                case 'grayscale':
+                    for (let i = 0; i < data.length; i += 4) {
+                        let gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+                        data[i] = data[i + 1] = data[i + 2] = gray;
+                    }
+                    break;
+                    
+                case 'invert':
+                    for (let i = 0; i < data.length; i += 4) {
+                        data[i] = 255 - data[i];
+                        data[i + 1] = 255 - data[i + 1];
+                        data[i + 2] = 255 - data[i + 2];
+                    }
+                    break;
+                    
+                case 'blur':
+                    applyBlur(imageData);
+                    break;
+                    
+                case 'edge':
+                    applyEdgeDetection(imageData);
+                    break;
+            }
+        }
+
+        function applyBlur(imageData) {
+            let data = imageData.data;
+            let width = imageData.width;
+            let height = imageData.height;
+            let output = new Uint8ClampedArray(data);
+            
+            for (let y = 1; y < height - 1; y++) {
+                for (let x = 1; x < width - 1; x++) {
+                    let idx = (y * width + x) * 4;
+                    for (let c = 0; c < 3; c++) {
+                        let sum = 0;
+                        for (let dy = -1; dy <= 1; dy++) {
+                            for (let dx = -1; dx <= 1; dx++) {
+                                let nIdx = ((y + dy) * width + (x + dx)) * 4 + c;
+                                sum += data[nIdx];
+                            }
+                        }
+                        output[idx + c] = sum / 9;
+                    }
+                }
+            }
+            
+            for (let i = 0; i < data.length; i++) {
+                data[i] = output[i];
+            }
+        }
+
+        function applyEdgeDetection(imageData) {
+            let data = imageData.data;
+            let width = imageData.width;
+            let height = imageData.height;
+            let output = new Uint8ClampedArray(data.length);
+            
+            for (let y = 1; y < height - 1; y++) {
+                for (let x = 1; x < width - 1; x++) {
+                    let idx = (y * width + x) * 4;
+                    
+                    let gx = 0, gy = 0;
+                    for (let c = 0; c < 3; c++) {
+                        gx += -data[((y-1)*width + (x-1))*4 + c] + data[((y-1)*width + (x+1))*4 + c]
+                            + -2*data[(y*width + (x-1))*4 + c] + 2*data[(y*width + (x+1))*4 + c]
+                            + -data[((y+1)*width + (x-1))*4 + c] + data[((y+1)*width + (x+1))*4 + c];
+                            
+                        gy += -data[((y-1)*width + (x-1))*4 + c] - 2*data[((y-1)*width + x)*4 + c] - data[((y-1)*width + (x+1))*4 + c]
+                            + data[((y+1)*width + (x-1))*4 + c] + 2*data[((y+1)*width + x)*4 + c] + data[((y+1)*width + (x+1))*4 + c];
+                    }
+                    
+                    let magnitude = Math.sqrt(gx*gx + gy*gy);
+                    output[idx] = output[idx + 1] = output[idx + 2] = magnitude;
+                    output[idx + 3] = 255;
+                }
+            }
+            
+            for (let i = 0; i < data.length; i++) {
+                data[i] = output[i];
+            }
+        }
+    </script>
+</body>
+</html>

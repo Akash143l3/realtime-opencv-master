@@ -1,0 +1,2505 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SnapVision AI - Social Media Platform with AI Filters</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.0.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.2/dist/coco-ssd.js"></script>
+    <script src="https://cdn.emailjs.com/dist/email.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        .bg-neural::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(120, 219, 255, 0.3) 0%, transparent 50%);
+            animation: neuralPulse 4s ease-in-out infinite;
+            z-index: -1;
+        }
+        @keyframes neuralPulse {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.1); }
+        }
+        .bg-corporate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+        }
+        .bg-corporate::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.1) 50%, transparent 100%),
+                linear-gradient(0deg, transparent 0%, rgba(255,255,255,0.05) 50%, transparent 100%);
+            background-size: 100px 100px;
+            animation: corporateShine 3s linear infinite;
+            z-index: -1;
+        }
+        @keyframes corporateShine {
+            0% { transform: translateX(-100px) translateY(-100px); }
+            100% { transform: translateX(100vw) translateY(100vh); }
+        }
+        .bg-cyber {
+            background: #0a0a0a;
+            position: relative;
+        }
+        .bg-cyber::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0,255,255,0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,255,0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: cyberGrid 2s linear infinite;
+            z-index: -1;
+        }
+        @keyframes cyberGrid {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+        .auth-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .auth-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #f5576c 75%, #4facfe 100%);
+            border-radius: 30px;
+            padding: 3rem;
+            width: 450px;
+            max-width: 90vw;
+            position: relative;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+        }
+        .auth-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+        }
+        .auth-form input {
+            width: 100%;
+            padding: 15px;
+            margin: 12px 0;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 20px;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        .auth-form input:focus {
+            outline: none;
+            border-color: rgba(255,255,255,0.6);
+            box-shadow: 0 0 20px rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.25);
+        }
+        .auth-form input::placeholder {
+            color: rgba(255,255,255,0.8);
+        }
+        .auth-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(45deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%);
+            border: none;
+            border-radius: 25px;
+            color: #333;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 15px 0;
+            transition: all 0.4s ease;
+            box-shadow: 0 8px 25px rgba(255, 154, 158, 0.3);
+            font-size: 16px;
+        }
+        .auth-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(255, 154, 158, 0.5), 0 0 20px rgba(255, 207, 239, 0.6);
+            background: linear-gradient(45deg, #fecfef 0%, #ff9a9e 50%, #a8edea 100%);
+        }
+        .auth-link {
+            text-align: center;
+            margin: 10px 0;
+        }
+        .auth-link a {
+            color: #74b9ff;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        .welcome-card {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+            z-index: 150;
+            animation: slideInRight 0.5s ease-out;
+            max-width: 350px;
+        }
+        .welcome-content {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+        }
+        .welcome-close {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #welcomeAvatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid rgba(255,255,255,0.3);
+            animation: bounce 2s infinite;
+        }
+        .welcome-text h3 {
+            margin: 0;
+            font-size: 18px;
+            color: white;
+        }
+        .welcome-text p {
+            margin: 5px 0 0 0;
+            font-size: 14px;
+            color: rgba(255,255,255,0.8);
+        }
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-10px);
+            }
+            60% {
+                transform: translateY(-5px);
+            }
+        }
+        .main-app {
+            display: none;
+        }
+        .main-app.authenticated {
+            display: block;
+            min-height: 100vh;
+        }
+        .settings-grid, .premium-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        .settings-card, .premium-card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+        }
+        .premium-card.featured {
+            border: 2px solid #ffd700;
+            transform: scale(1.05);
+        }
+        .price {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #74b9ff;
+            margin: 1rem 0;
+        }
+        .premium-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            border: none;
+            border-radius: 10px;
+            color: #333;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ff6b6b;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .nav-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        .nav-btn {
+            position: relative;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            padding: 10px;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+        }
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        .gallery-item {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        .gallery-placeholder {
+            padding: 2rem;
+            border: 2px dashed rgba(255,255,255,0.3);
+            border-radius: 10px;
+        }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        .dashboard-card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+        }
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 1rem 0;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .social-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        .social-card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            text-align: center;
+        }
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255,255,255,0.8);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        .main-wrapper {
+            margin-left: 250px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            transition: margin-left 0.3s ease;
+        }
+        .main-wrapper.sidebar-collapsed {
+            margin-left: 60px;
+        }
+        .navbar {
+            background: rgba(0,0,0,0.2);
+            padding: 1rem 2rem;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 250px;
+            height: 100vh;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+            z-index: 200;
+            overflow-y: auto;
+        }
+        .sidebar.collapsed {
+            width: 60px;
+        }
+        .sidebar.collapsed .sidebar-item span {
+            display: none;
+        }
+        .sidebar.collapsed .sidebar-header h3,
+        .sidebar.collapsed .sidebar-header p {
+            display: none;
+        }
+        .sidebar-header {
+            padding: 2rem 1rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-menu {
+            padding: 1rem 0;
+            flex: 1;
+        }
+        .sidebar-footer {
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding: 1rem 0;
+        }
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            color: rgba(255,255,255,0.8);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+            white-space: nowrap;
+        }
+        .sidebar-item span {
+            transition: opacity 0.3s ease;
+        }
+        .sidebar-item:hover, .sidebar-item.active {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-left-color: #74b9ff;
+        }
+        .sidebar-item i {
+            margin-right: 1rem;
+            width: 20px;
+        }
+        .sidebar-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            padding: 8px;
+            border-radius: 50%;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+        }
+        .nav-menu {
+            display: none;
+        }
+        .section {
+            display: none;
+            padding: 2rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .section.active {
+            display: block;
+        }
+        .quick-actions {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 100;
+        }
+        .quick-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+        .quick-btn:hover {
+            transform: scale(1.1);
+        }
+        .notification-panel {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            width: 300px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 15px;
+            padding: 1rem;
+            display: none;
+            z-index: 150;
+        }
+        .notification-item {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 10px;
+        }
+        .theme-selector {
+            position: fixed;
+            top: 120px;
+            right: 20px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 15px;
+            padding: 1rem;
+            display: none;
+            z-index: 150;
+        }
+        .theme-option {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            cursor: pointer;
+            border-radius: 10px;
+            margin: 5px 0;
+            transition: all 0.3s ease;
+        }
+        .theme-option:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .theme-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        .nav-brand {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .container {
+            max-width: 100%;
+            margin: 0;
+            padding: 2rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .hero {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .hero p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+        }
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            width: 100%;
+        }
+        @media (max-width: 1200px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            .controls-panel {
+                order: -1;
+            }
+        }
+        .video-section {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .controls-panel {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            height: fit-content;
+        }
+        .video-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        video, canvas {
+            width: 100%;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.3);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .btn-secondary {
+            background: linear-gradient(45deg, #74b9ff, #0984e3);
+        }
+        select {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 10px 15px;
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+            width: 100%;
+            margin: 10px 0;
+        }
+        .control-group {
+            margin-bottom: 1.5rem;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+        .emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            margin: 10px 0;
+        }
+        .emoji-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .emoji-btn:hover {
+            background: rgba(255,255,255,0.4);
+            transform: scale(1.1);
+        }
+        .recording {
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #74b9ff;
+        }
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        .feature-card {
+            background: rgba(255,255,255,0.1);
+            padding: 1.5rem;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .feature-icon {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #74b9ff;
+        }
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                z-index: 1000;
+            }
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+            .main-wrapper {
+                margin-left: 0;
+            }
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            .video-container {
+                grid-template-columns: 1fr;
+            }
+            .hero h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login/Signup Modal -->
+    <div id="authModal" class="auth-modal">
+        <div class="auth-container">
+            <div class="auth-header">
+                <h2>Welcome to SnapVision AI</h2>
+                <button class="close-btn" onclick="closeAuthModal()">&times;</button>
+            </div>
+            
+            <div id="loginForm" class="auth-form">
+                <h3>Login</h3>
+                <input type="email" id="loginEmail" placeholder="Email" required>
+                <input type="password" id="loginPassword" placeholder="Password" required>
+                <button class="auth-btn" onclick="login()">Login</button>
+                <p class="auth-link">Don't have an account? <a onclick="showSignup()">Sign Up</a></p>
+                <p class="auth-link"><a onclick="showForgotPassword()">Forgot Password?</a></p>
+            </div>
+            
+            <div id="signupForm" class="auth-form" style="display:none;">
+                <h3>Sign Up</h3>
+                <input type="text" id="signupName" placeholder="Full Name" required>
+                <input type="email" id="signupEmail" placeholder="Email" required>
+                <input type="password" id="signupPassword" placeholder="Password" required>
+                <button class="auth-btn" onclick="signup()">Sign Up</button>
+                <p class="auth-link">Already have an account? <a onclick="showLogin()">Login</a></p>
+            </div>
+            
+            <div id="forgotForm" class="auth-form" style="display:none;">
+                <h3>Reset Password</h3>
+                <input type="email" id="forgotEmail" placeholder="Enter your email" required>
+                <button class="auth-btn" onclick="sendResetCode()">Send Reset Code</button>
+                <div id="resetCodeSection" style="display:none; margin-top:20px;">
+                    <input type="text" id="resetCode" placeholder="Enter reset code" required>
+                    <input type="password" id="newPassword" placeholder="New password" required>
+                    <button class="auth-btn" onclick="resetPassword()">Reset Password</button>
+                </div>
+                <p class="auth-link"><a onclick="showLogin()">Back to Login</a></p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Welcome Greeting Card -->
+    <div id="welcomeCard" class="welcome-card" style="display:none;">
+        <div class="welcome-content">
+            <img id="welcomeAvatar" src="https://via.placeholder.com/60" alt="Avatar">
+            <div class="welcome-text">
+                <h3 id="welcomeMessage">Welcome back, User! 👋</h3>
+                <p>Ready to create something amazing?</p>
+            </div>
+            <button class="welcome-close" onclick="closeWelcomeCard()">&times;</button>
+        </div>
+    </div>
+    <div class="main-app" id="mainApp">
+    <div class="sidebar" id="sidebar">
+        <button class="sidebar-toggle" onclick="toggleSidebar()">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div class="sidebar-header">
+            <h3><i class="fas fa-camera"></i> SnapVision AI</h3>
+            <p>Professional Studio</p>
+        </div>
+        <div class="sidebar-menu">
+            <div class="sidebar-item active" onclick="showSection('camera')">
+                <i class="fas fa-video"></i> <span>Live Studio</span>
+            </div>
+            <div class="sidebar-item" onclick="showSection('gallery')">
+                <i class="fas fa-images"></i> <span>My Gallery</span>
+            </div>
+            <div class="sidebar-item" onclick="showSection('dashboard')">
+                <i class="fas fa-chart-line"></i> <span>Analytics</span>
+            </div>
+            <div class="sidebar-item" onclick="showSection('studio')">
+                <i class="fas fa-robot"></i> <span>AI Studio</span>
+            </div>
+            <div class="sidebar-item" onclick="showSection('social')">
+                <i class="fas fa-share-alt"></i> <span>Social Hub</span>
+            </div>
+            <div class="sidebar-item" onclick="showSection('settings')">
+                <i class="fas fa-cog"></i> <span>Settings</span>
+            </div>
+            <div class="sidebar-item" onclick="showSection('premium')">
+                <i class="fas fa-crown"></i> <span>Premium</span>
+            </div>
+        </div>
+        <div class="sidebar-footer">
+            <div class="sidebar-item" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="main-wrapper">
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span id="currentSection">Live Studio</span>
+        </div>
+        <div class="nav-actions">
+            <button class="nav-btn" onclick="toggleNotifications()">
+                <i class="fas fa-bell"></i>
+                <span class="notification-badge">3</span>
+            </button>
+            <button class="nav-btn" onclick="toggleThemes()">
+                <i class="fas fa-palette"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="hero">
+            <h1>SnapVision AI - Social Media Platform</h1>
+            <p>Create, Edit, Share with AI-powered filters and object detection</p>
+        </div>
+
+        <!-- Camera Section -->
+        <div id="camera" class="section active">
+        <div class="content-grid">
+            <div class="video-section">
+                <h2><i class="fas fa-video"></i> Live Processing Studio</h2>
+                <div class="video-container">
+                    <div>
+                        <h3>Input Stream</h3>
+                        <video id="video" width="640" height="480" autoplay></video>
+                    </div>
+                    <div>
+                        <h3>Processed Output</h3>
+                        <canvas id="canvas" width="640" height="480"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls-panel">
+                <h2><i class="fas fa-sliders-h"></i> Control Center</h2>
+                
+                <div class="control-group">
+                    <button class="btn" onclick="startCamera()">
+                        <i class="fas fa-play"></i> Start Camera
+                    </button>
+                    <button class="btn btn-secondary" onclick="stopCamera()">
+                        <i class="fas fa-stop"></i> Stop Camera
+                    </button>
+                </div>
+
+                <div class="control-group">
+                    <label>🎨 Creative Filters</label>
+                    <select id="filterSelect" onchange="changeFilter()">
+                        <option value="none">✨ No Filter</option>
+                        <option value="grayscale">⚫ Grayscale</option>
+                        <option value="blur">🌫️ Gaussian Blur</option>
+                        <option value="edge">⚡ Edge Detection</option>
+                        <option value="invert">🔄 Color Inversion</option>
+                        <option value="sepia">🏜️ Vintage Sepia</option>
+                        <option value="neon">💫 Neon Glow</option>
+                        <option value="rainbow">🌈 Rainbow Effect</option>
+                        <option value="pixelate">🎮 Pixelate</option>
+                        <option value="thermal">🔥 Thermal Vision</option>
+                        <option value="cyberpunk">🤖 Cyberpunk</option>
+                        <option value="hologram">🔮 Hologram</option>
+                        <option value="matrix">💻 Matrix Code</option>
+                        <option value="glitch">⚡ Glitch Effect</option>
+                        <option value="mirror">🪞 Mirror Split</option>
+                        <option value="kaleidoscope">🌀 Kaleidoscope</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>🌈 Background Themes</label>
+                    <select id="bgSelect" onchange="changeBackground()">
+                        <option value="gradient">🌈 Animated Gradient</option>
+                        <option value="space">🌌 Space Theme</option>
+                        <option value="neon">💫 Neon City</option>
+                        <option value="ocean">🌊 Ocean Waves</option>
+                        <option value="fire">🔥 Fire Storm</option>
+                        <option value="matrix">💚 Matrix Rain</option>
+                        <option value="neural">🧠 Neural Network</option>
+                        <option value="corporate">🏢 Corporate Glass</option>
+                        <option value="aurora">🌌 Aurora Borealis</option>
+                        <option value="cyber">🤖 Cyberpunk Grid</option>
+                        <option value="diamond">💎 Diamond Pattern</option>
+                        <option value="holographic">🌀 Holographic</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>🎆 AR Effects</label>
+                    <button class="btn" onclick="toggleARMode()">
+                        <i class="fas fa-magic"></i> <span id="arToggle">Enable AR</span>
+                    </button>
+                    <select id="arEffects" onchange="changeAREffect()">
+                        <option value="none">No AR Effect</option>
+                        <option value="crown">👑 Virtual Crown</option>
+                        <option value="glasses">😎 Virtual Glasses</option>
+                        <option value="mask">🎭 Face Mask</option>
+                        <option value="particles">✨ Face Particles</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>😊 Emoji Overlays</label>
+                    <div class="emoji-grid">
+                        <button class="emoji-btn" onclick="addEmoji('😀')">😀</button>
+                        <button class="emoji-btn" onclick="addEmoji('😎')">😎</button>
+                        <button class="emoji-btn" onclick="addEmoji('🤖')">🤖</button>
+                        <button class="emoji-btn" onclick="addEmoji('👑')">👑</button>
+                        <button class="emoji-btn" onclick="addEmoji('🔥')">🔥</button>
+                        <button class="emoji-btn" onclick="addEmoji('⭐')">⭐</button>
+                        <button class="emoji-btn" onclick="addEmoji('💎')">💎</button>
+                        <button class="emoji-btn" onclick="addEmoji('🚀')">🚀</button>
+                    </div>
+                    <button class="btn btn-secondary" onclick="clearEmojis()">
+                        <i class="fas fa-trash"></i> Clear All
+                    </button>
+                </div>
+
+                <div class="control-group">
+                    <label>🤖 AI Features</label>
+                    <button class="btn" onclick="toggleFaceDetection()">
+                        <i class="fas fa-user-circle"></i> <span id="faceToggle">AI Face Detection</span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="toggleObjectDetection()">
+                        <i class="fas fa-search"></i> <span id="objectToggle">Object Recognition</span>
+                    </button>
+                </div>
+
+                <div class="control-group">
+                    <label>📸 Capture & Share</label>
+                    <button class="btn" onclick="capturePhoto()">
+                        <i class="fas fa-camera"></i> Take Photo
+                    </button>
+                    <button class="btn btn-secondary" onclick="startRecording()">
+                        <i class="fas fa-video" id="recordIcon"></i> <span id="recordText">Record</span>
+                    </button>
+                </div>
+
+                <div class="control-group">
+                    <label>🎵 Audio Reactive</label>
+                    <button class="btn" onclick="toggleAudioReactive()">
+                        <i class="fas fa-microphone" id="audioIcon"></i> <span id="audioText">Enable Audio</span>
+                    </button>
+                </div>
+
+                <div class="control-group">
+                    <label>🎆 Special Effects</label>
+                    <button class="btn" onclick="toggleParticles()">
+                        <i class="fas fa-sparkles"></i> <span id="particleText">Particles</span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="toggleScreenShake()">
+                        <i class="fas fa-bolt"></i> <span id="shakeText">Screen Shake</span>
+                    </button>
+                </div>
+
+                <div class="control-group">
+                    <label>🎤 Voice Commands</label>
+                    <button class="btn" onclick="toggleVoiceControl()">
+                        <i class="fas fa-microphone-alt"></i> <span id="voiceToggle">Voice Control</span>
+                    </button>
+                </div>
+
+                <div class="control-group">
+                    <label>👋 Gesture Control</label>
+                    <button class="btn" onclick="toggleGestureControl()">
+                        <i class="fas fa-hand-paper"></i> <span id="gestureToggle">Hand Gestures</span>
+                    </button>
+                </div>
+
+                <div class="control-group">
+                    <label>Performance Metrics</label>
+                    <div id="fps">FPS: <span id="fpsValue">0</span></div>
+                    <div id="resolution">Resolution: <span id="resValue">0x0</span></div>
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <!-- Gallery Section -->
+        <div id="gallery" class="section">
+            <h2><i class="fas fa-images"></i> My Gallery</h2>
+            <div class="gallery-grid" id="galleryGrid">
+                <div class="gallery-item">
+                    <div class="gallery-placeholder">
+                        <i class="fas fa-plus"></i>
+                        <p>Your photos will appear here</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div id="dashboard" class="section">
+            <h2><i class="fas fa-chart-bar"></i> Analytics Dashboard</h2>
+            <div class="dashboard-grid">
+                <div class="dashboard-card">
+                    <h3>Usage Statistics</h3>
+                    <div class="stat-item">
+                        <span>Photos Taken:</span>
+                        <span id="photoCount">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>Videos Recorded:</span>
+                        <span id="videoCount">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>Filters Applied:</span>
+                        <span id="filterCount">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>Objects Detected:</span>
+                        <span id="objectCount">0</span>
+                    </div>
+                </div>
+                <div class="dashboard-card">
+                    <h3>Popular Filters</h3>
+                    <div id="popularFilters"></div>
+                </div>
+                <div class="dashboard-card">
+                    <h3>AI Detection Stats</h3>
+                    <div class="stat-item">
+                        <span>Faces Detected:</span>
+                        <span id="faceCount">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>Most Detected Object:</span>
+                        <span id="topObject">None</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Social Section -->
+        <div id="social" class="section">
+            <h2><i class="fas fa-share"></i> Social Features</h2>
+            <div class="social-grid">
+                <div class="social-card">
+                    <h3>Share Your Creations</h3>
+                    <button class="btn" onclick="shareToSocial('facebook')">
+                        <i class="fab fa-facebook"></i> Facebook
+                    </button>
+                    <button class="btn" onclick="shareToSocial('twitter')">
+                        <i class="fab fa-twitter"></i> Twitter
+                    </button>
+                    <button class="btn" onclick="shareToSocial('instagram')">
+                        <i class="fab fa-instagram"></i> Instagram
+                    </button>
+                </div>
+                <div class="social-card">
+                    <h3>Collaborative Features</h3>
+                    <button class="btn" onclick="startCollabSession()">
+                        <i class="fas fa-users"></i> Start Collab
+                    </button>
+                    <button class="btn btn-secondary" onclick="joinCollabSession()">
+                        <i class="fas fa-link"></i> Join Session
+                    </button>
+                </div>
+                <div class="social-card">
+                    <h3>Live Streaming</h3>
+                    <button class="btn" onclick="startLiveStream()">
+                        <i class="fas fa-broadcast-tower"></i> <span id="liveText">Go Live</span>
+                    </button>
+                    <div id="viewerCount" style="margin-top: 10px;">Viewers: 0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Studio Section -->
+        <div id="studio" class="section">
+            <h2><i class="fas fa-robot"></i> AI Studio</h2>
+            <div class="studio-grid">
+                <div class="studio-card">
+                    <h3>Style Transfer</h3>
+                    <select id="styleSelect" onchange="applyStyleTransfer()">
+                        <option value="none">No Style</option>
+                        <option value="vangogh">Van Gogh</option>
+                        <option value="picasso">Picasso</option>
+                        <option value="monet">Monet</option>
+                    </select>
+                </div>
+                <div class="studio-card">
+                    <h3>Background Removal</h3>
+                    <button class="btn" onclick="toggleBackgroundRemoval()">
+                        <i class="fas fa-cut"></i> <span id="bgRemoveToggle">Remove BG</span>
+                    </button>
+                </div>
+                <div class="studio-card">
+                    <h3>Motion Tracking</h3>
+                    <button class="btn" onclick="toggleMotionTracking()">
+                        <i class="fas fa-crosshairs"></i> <span id="motionToggle">Track Motion</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="frameCount">0</div>
+                <div>Frames Processed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="avgFps">0</div>
+                <div>Average FPS</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="processingTime">0ms</div>
+                <div>Processing Time</div>
+            </div>
+        </div>
+
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-brain"></i></div>
+                <h3>AI-Powered Processing</h3>
+                <p>Advanced computer vision algorithms for real-time image enhancement</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-tachometer-alt"></i></div>
+                <h3>High Performance</h3>
+                <p>Optimized for 60fps processing with minimal latency</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-mobile-alt"></i></div>
+                <h3>Cross-Platform</h3>
+                <p>Works seamlessly across desktop, mobile, and tablet devices</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+                <h3>Privacy First</h3>
+                <p>All processing happens locally - your data never leaves your device</p>
+            </div>
+        </div>
+        
+        <!-- Settings Section -->
+        <div id="settings" class="section">
+            <h2><i class="fas fa-cog"></i> Settings</h2>
+            <div class="settings-grid">
+                <div class="settings-card">
+                    <h3>Privacy Settings</h3>
+                    <label><input type="checkbox" checked> Save photos locally</label>
+                    <label><input type="checkbox"> Share usage analytics</label>
+                    <label><input type="checkbox" checked> Enable notifications</label>
+                </div>
+                <div class="settings-card">
+                    <h3>Performance</h3>
+                    <label>Video Quality: <select><option>HD</option><option>4K</option></select></label>
+                    <label>Frame Rate: <select><option>30fps</option><option>60fps</option></select></label>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Premium Section -->
+        <div id="premium" class="section">
+            <h2><i class="fas fa-crown"></i> Premium Features</h2>
+            <div class="premium-grid">
+                <div class="premium-card">
+                    <h3>SnapVision Pro</h3>
+                    <div class="price">$9.99/month</div>
+                    <ul>
+                        <li>✓ Unlimited storage</li>
+                        <li>✓ 4K video recording</li>
+                        <li>✓ Advanced AI filters</li>
+                        <li>✓ Priority support</li>
+                    </ul>
+                    <button class="premium-btn">Upgrade Now</button>
+                </div>
+                <div class="premium-card featured">
+                    <h3>SnapVision Studio</h3>
+                    <div class="price">$19.99/month</div>
+                    <ul>
+                        <li>✓ Everything in Pro</li>
+                        <li>✓ Team collaboration</li>
+                        <li>✓ Custom branding</li>
+                        <li>✓ API access</li>
+                    </ul>
+                    <button class="premium-btn">Start Free Trial</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <button class="quick-btn" onclick="quickCapture()" title="Quick Photo">
+            <i class="fas fa-camera"></i>
+        </button>
+        <button class="quick-btn" onclick="quickRecord()" title="Quick Record">
+            <i class="fas fa-video"></i>
+        </button>
+        <button class="quick-btn" onclick="quickShare()" title="Quick Share">
+            <i class="fas fa-share"></i>
+        </button>
+    </div>
+    
+    <!-- Notification Panel -->
+    <div id="notificationPanel" class="notification-panel">
+        <h4>Notifications</h4>
+        <div class="notification-item">
+            <strong>New Filter Available!</strong>
+            <p>Try the new Holographic effect</p>
+        </div>
+        <div class="notification-item">
+            <strong>Photo Saved</strong>
+            <p>Your latest creation was saved</p>
+        </div>
+        <div class="notification-item">
+            <strong>Welcome!</strong>
+            <p>Thanks for joining SnapVision AI</p>
+        </div>
+    </div>
+    
+    <!-- Theme Selector -->
+    <div id="themeSelector" class="theme-selector">
+        <h4>Choose Theme</h4>
+        <div class="theme-option" onclick="setTheme('default')">
+            <div class="theme-color" style="background: linear-gradient(45deg, #ff6b6b, #4ecdc4)"></div>
+            Default
+        </div>
+        <div class="theme-option" onclick="setTheme('dark')">
+            <div class="theme-color" style="background: linear-gradient(45deg, #2c3e50, #34495e)"></div>
+            Dark Mode
+        </div>
+        <div class="theme-option" onclick="setTheme('neon')">
+            <div class="theme-color" style="background: linear-gradient(45deg, #ff0080, #ff8c00)"></div>
+            Neon
+        </div>
+    </div>
+    </div>
+    </div>
+
+    <script>
+        let video = document.getElementById('video');
+        let canvas = document.getElementById('canvas');
+        let ctx = canvas.getContext('2d');
+        let stream = null;
+        let animationId = null;
+        let currentFilter = 'none';
+        let frameCount = 0;
+        let startTime = Date.now();
+        let lastFrameTime = Date.now();
+        let fpsHistory = [];
+        let emojis = [];
+        let isRecording = false;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let audioContext = null;
+        let analyser = null;
+        let audioReactive = false;
+        let particlesEnabled = true;
+        let screenShakeEnabled = false;
+        let currentBg = 'gradient';
+        let faceModel = null;
+        let objectModel = null;
+        let aiDetectionEnabled = false;
+        let objectDetectionEnabled = false;
+        let photosTaken = 0;
+        let videosRecorded = 0;
+        let filtersApplied = 0;
+        let objectsDetected = 0;
+        let facesDetected = 0;
+        let filterUsage = {};
+        let detectedObjects = {};
+        let arEnabled = false;
+        let currentAREffect = 'none';
+        let voiceControlEnabled = false;
+        let gestureControlEnabled = false;
+        let isLiveStreaming = false;
+        let collaborativeMode = false;
+        let recognition = null;
+        let currentUser = null;
+        let users = JSON.parse(localStorage.getItem('snapvision_users') || '{}');
+        let resetCodes = {};
+
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                video.play();
+                processVideo();
+            } catch (err) {
+                alert('Camera access denied or not available');
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        }
+
+        function changeFilter() {
+            currentFilter = document.getElementById('filterSelect').value;
+            filtersApplied++;
+            if (!filterUsage[currentFilter]) filterUsage[currentFilter] = 0;
+            filterUsage[currentFilter]++;
+            updateDashboard();
+        }
+
+        function processVideo() {
+            if (video.videoWidth > 0 && video.videoHeight > 0) {
+                let processingStart = performance.now();
+                
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                if (currentFilter !== 'none') {
+                    let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    applyFilter(imageData, currentFilter);
+                    ctx.putImageData(imageData, 0, 0);
+                }
+                
+                // Update metrics
+                frameCount++;
+                let processingTime = performance.now() - processingStart;
+                let currentTime = Date.now();
+                let fps = 1000 / (currentTime - lastFrameTime);
+                lastFrameTime = currentTime;
+                
+                fpsHistory.push(fps);
+                if (fpsHistory.length > 30) fpsHistory.shift();
+                
+                updateMetrics(fps, processingTime);
+            }
+            animationId = requestAnimationFrame(processVideo);
+        }
+        
+        function updateMetrics(fps, processingTime) {
+            document.getElementById('fpsValue').textContent = Math.round(fps);
+            document.getElementById('resValue').textContent = `${canvas.width}x${canvas.height}`;
+            document.getElementById('frameCount').textContent = frameCount;
+            document.getElementById('avgFps').textContent = Math.round(fpsHistory.reduce((a,b) => a+b, 0) / fpsHistory.length) || 0;
+            document.getElementById('processingTime').textContent = Math.round(processingTime) + 'ms';
+        }
+
+        function applyFilter(imageData, filter) {
+            let data = imageData.data;
+            
+            switch(filter) {
+                case 'grayscale':
+                    for (let i = 0; i < data.length; i += 4) {
+                        let gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+                        data[i] = data[i + 1] = data[i + 2] = gray;
+                    }
+                    break;
+                    
+                case 'invert':
+                    for (let i = 0; i < data.length; i += 4) {
+                        data[i] = 255 - data[i];
+                        data[i + 1] = 255 - data[i + 1];
+                        data[i + 2] = 255 - data[i + 2];
+                    }
+                    break;
+                    
+                case 'blur':
+                    applyBlur(imageData);
+                    break;
+                    
+                case 'edge':
+                    applyEdgeDetection(imageData);
+                    break;
+                case 'sepia':
+                    applySepia(imageData);
+                    break;
+                case 'neon':
+                    applyNeonGlow(imageData);
+                    break;
+                case 'rainbow':
+                    applyRainbow(imageData);
+                    break;
+                case 'pixelate':
+                    applyPixelate(imageData);
+                    break;
+                case 'thermal':
+                    applyThermal(imageData);
+                    break;
+                case 'cyberpunk':
+                    applyCyberpunk(imageData);
+                    break;
+                case 'hologram':
+                    applyHologram(imageData);
+                    break;
+                case 'matrix':
+                    applyMatrix(imageData);
+                    break;
+                case 'glitch':
+                    applyGlitch(imageData);
+                    break;
+                case 'mirror':
+                    applyMirror(imageData);
+                    break;
+                case 'kaleidoscope':
+                    applyKaleidoscope(imageData);
+                    break;
+            }
+            drawEmojis();
+            if (audioReactive && analyser) {
+                applyAudioReactive(imageData);
+            }
+            
+            // AI Processing
+            if (aiDetectionEnabled && faceModel) {
+                detectFaces();
+            }
+            if (objectDetectionEnabled && objectModel) {
+                detectObjects();
+            }
+        }
+
+        function applyBlur(imageData) {
+            let data = imageData.data;
+            let width = imageData.width;
+            let height = imageData.height;
+            let output = new Uint8ClampedArray(data);
+            
+            for (let y = 1; y < height - 1; y++) {
+                for (let x = 1; x < width - 1; x++) {
+                    let idx = (y * width + x) * 4;
+                    for (let c = 0; c < 3; c++) {
+                        let sum = 0;
+                        for (let dy = -1; dy <= 1; dy++) {
+                            for (let dx = -1; dx <= 1; dx++) {
+                                let nIdx = ((y + dy) * width + (x + dx)) * 4 + c;
+                                sum += data[nIdx];
+                            }
+                        }
+                        output[idx + c] = sum / 9;
+                    }
+                }
+            }
+            
+            for (let i = 0; i < data.length; i++) {
+                data[i] = output[i];
+            }
+        }
+
+        function applyEdgeDetection(imageData) {
+            let data = imageData.data;
+            let width = imageData.width;
+            let height = imageData.height;
+            let output = new Uint8ClampedArray(data.length);
+            
+            for (let y = 1; y < height - 1; y++) {
+                for (let x = 1; x < width - 1; x++) {
+                    let idx = (y * width + x) * 4;
+                    
+                    let gx = 0, gy = 0;
+                    for (let c = 0; c < 3; c++) {
+                        gx += -data[((y-1)*width + (x-1))*4 + c] + data[((y-1)*width + (x+1))*4 + c]
+                            + -2*data[(y*width + (x-1))*4 + c] + 2*data[(y*width + (x+1))*4 + c]
+                            + -data[((y+1)*width + (x-1))*4 + c] + data[((y+1)*width + (x+1))*4 + c];
+                            
+                        gy += -data[((y-1)*width + (x-1))*4 + c] - 2*data[((y-1)*width + x)*4 + c] - data[((y-1)*width + (x+1))*4 + c]
+                            + data[((y+1)*width + (x-1))*4 + c] + 2*data[((y+1)*width + x)*4 + c] + data[((y+1)*width + (x+1))*4 + c];
+                    }
+                    
+                    let magnitude = Math.sqrt(gx*gx + gy*gy);
+                    output[idx] = output[idx + 1] = output[idx + 2] = magnitude;
+                    output[idx + 3] = 255;
+                }
+            }
+            
+            for (let i = 0; i < data.length; i++) {
+                data[i] = output[i];
+            }
+        }
+        
+        function applySepia(imageData) {
+            let data = imageData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                let r = data[i], g = data[i + 1], b = data[i + 2];
+                data[i] = Math.min(255, (r * 0.393) + (g * 0.769) + (b * 0.189));
+                data[i + 1] = Math.min(255, (r * 0.349) + (g * 0.686) + (b * 0.168));
+                data[i + 2] = Math.min(255, (r * 0.272) + (g * 0.534) + (b * 0.131));
+            }
+        }
+        
+        function applyNeonGlow(imageData) {
+            let data = imageData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                data[i] = Math.min(255, data[i] * 1.5);
+                data[i + 1] = Math.min(255, data[i + 1] * 0.8);
+                data[i + 2] = Math.min(255, data[i + 2] * 1.8);
+            }
+        }
+        
+        function applyRainbow(imageData) {
+            let data = imageData.data;
+            let width = imageData.width;
+            for (let i = 0; i < data.length; i += 4) {
+                let x = (i / 4) % width;
+                let hue = (x / width) * 360;
+                let [r, g, b] = hslToRgb(hue, 1, 0.5);
+                data[i] = (data[i] + r * 255) / 2;
+                data[i + 1] = (data[i + 1] + g * 255) / 2;
+                data[i + 2] = (data[i + 2] + b * 255) / 2;
+            }
+        }
+        
+        function applyPixelate(imageData) {
+            let data = imageData.data;
+            let width = imageData.width;
+            let height = imageData.height;
+            let pixelSize = 8;
+            
+            for (let y = 0; y < height; y += pixelSize) {
+                for (let x = 0; x < width; x += pixelSize) {
+                    let r = 0, g = 0, b = 0, count = 0;
+                    
+                    for (let dy = 0; dy < pixelSize && y + dy < height; dy++) {
+                        for (let dx = 0; dx < pixelSize && x + dx < width; dx++) {
+                            let idx = ((y + dy) * width + (x + dx)) * 4;
+                            r += data[idx]; g += data[idx + 1]; b += data[idx + 2];
+                            count++;
+                        }
+                    }
+                    
+                    r /= count; g /= count; b /= count;
+                    
+                    for (let dy = 0; dy < pixelSize && y + dy < height; dy++) {
+                        for (let dx = 0; dx < pixelSize && x + dx < width; dx++) {
+                            let idx = ((y + dy) * width + (x + dx)) * 4;
+                            data[idx] = r; data[idx + 1] = g; data[idx + 2] = b;
+                        }
+                    }
+                }
+            }
+        }
+        
+        function applyThermal(imageData) {
+            let data = imageData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                let gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+                if (gray < 85) {
+                    data[i] = 0; data[i + 1] = 0; data[i + 2] = gray * 3;
+                } else if (gray < 170) {
+                    data[i] = (gray - 85) * 3; data[i + 1] = 0; data[i + 2] = 255;
+                } else {
+                    data[i] = 255; data[i + 1] = (gray - 170) * 3; data[i + 2] = 255 - (gray - 170) * 3;
+                }
+            }
+        }
+        
+        function applyCyberpunk(imageData) {
+            let data = imageData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                data[i] = Math.min(255, data[i] * 0.5 + 100);
+                data[i + 1] = Math.min(255, data[i + 1] * 1.5);
+                data[i + 2] = Math.min(255, data[i + 2] * 2);
+            }
+        }
+        
+        function hslToRgb(h, s, l) {
+            h /= 360;
+            let r, g, b;
+            if (s === 0) {
+                r = g = b = l;
+            } else {
+                let hue2rgb = (p, q, t) => {
+                    if (t < 0) t += 1;
+                    if (t > 1) t -= 1;
+                    if (t < 1/6) return p + (q - p) * 6 * t;
+                    if (t < 1/2) return q;
+                    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                    return p;
+                };
+                let q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                let p = 2 * l - q;
+                r = hue2rgb(p, q, h + 1/3);
+                g = hue2rgb(p, q, h);
+                b = hue2rgb(p, q, h - 1/3);
+            }
+            return [r, g, b];
+        }
+        
+        function addEmoji(emoji) {
+            emojis.push({
+                emoji: emoji,
+                x: Math.random() * (canvas.width - 50),
+                y: Math.random() * (canvas.height - 50),
+                life: 100
+            });
+        }
+        
+        function drawEmojis() {
+            ctx.font = '30px Arial';
+            emojis = emojis.filter(e => {
+                e.life--;
+                e.y -= 0.5;
+                ctx.globalAlpha = e.life / 100;
+                ctx.fillText(e.emoji, e.x, e.y);
+                ctx.globalAlpha = 1;
+                return e.life > 0;
+            });
+        }
+        
+        function clearEmojis() {
+            emojis = [];
+        }
+        
+        function capturePhoto() {
+            let link = document.createElement('a');
+            link.download = `snapvision-${Date.now()}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+            
+            photosTaken++;
+            addToGallery(canvas.toDataURL());
+            updateDashboard();
+        }
+        
+        function startRecording() {
+            if (!isRecording) {
+                recordedChunks = [];
+                let canvasStream = canvas.captureStream(30);
+                mediaRecorder = new MediaRecorder(canvasStream);
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) recordedChunks.push(event.data);
+                };
+                
+                mediaRecorder.onstop = () => {
+                    let blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    let url = URL.createObjectURL(blob);
+                    let link = document.createElement('a');
+                    link.download = `opencv-recording-${Date.now()}.webm`;
+                    link.href = url;
+                    link.click();
+                };
+                
+                mediaRecorder.start();
+                isRecording = true;
+                document.getElementById('recordText').textContent = 'Stop';
+                document.getElementById('recordIcon').className = 'fas fa-stop recording';
+            } else {
+                mediaRecorder.stop();
+                isRecording = false;
+                document.getElementById('recordText').textContent = 'Record';
+                document.getElementById('recordIcon').className = 'fas fa-video';
+                videosRecorded++;
+                updateDashboard();
+            }
+        }
+        
+        function applyHologram(imageData) {
+            let data = imageData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                let avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                data[i] = avg * 0.3;
+                data[i + 1] = avg * 1.2;
+                data[i + 2] = avg * 1.5;
+                if (Math.random() < 0.1) data[i + 3] = 100;
+            }
+        }
+        
+        function applyMatrix(imageData) {
+            let data = imageData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                data[i] = 0;
+                data[i + 1] = Math.min(255, data[i + 1] * 1.5);
+                data[i + 2] = 0;
+                if (Math.random() < 0.05) {
+                    data[i + 1] = 255;
+                }
+            }
+        }
+        
+        function applyGlitch(imageData) {
+            let data = imageData.data;
+            if (Math.random() < 0.1) {
+                for (let i = 0; i < data.length; i += 4) {
+                    if (Math.random() < 0.3) {
+                        data[i] = Math.random() * 255;
+                        data[i + 1] = Math.random() * 255;
+                        data[i + 2] = Math.random() * 255;
+                    }
+                }
+            }
+        }
+        
+        function applyMirror(imageData) {
+            let data = imageData.data;
+            let width = imageData.width;
+            let height = imageData.height;
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width / 2; x++) {
+                    let leftIdx = (y * width + x) * 4;
+                    let rightIdx = (y * width + (width - 1 - x)) * 4;
+                    data[rightIdx] = data[leftIdx];
+                    data[rightIdx + 1] = data[leftIdx + 1];
+                    data[rightIdx + 2] = data[leftIdx + 2];
+                }
+            }
+        }
+        
+        function applyKaleidoscope(imageData) {
+            let data = imageData.data;
+            let width = imageData.width;
+            let height = imageData.height;
+            let centerX = width / 2;
+            let centerY = height / 2;
+            
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    let angle = Math.atan2(y - centerY, x - centerX);
+                    let radius = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+                    let newAngle = (angle * 6) % (Math.PI / 3);
+                    let newX = Math.floor(centerX + radius * Math.cos(newAngle));
+                    let newY = Math.floor(centerY + radius * Math.sin(newAngle));
+                    
+                    if (newX >= 0 && newX < width && newY >= 0 && newY < height) {
+                        let srcIdx = (newY * width + newX) * 4;
+                        let dstIdx = (y * width + x) * 4;
+                        data[dstIdx] = data[srcIdx];
+                        data[dstIdx + 1] = data[srcIdx + 1];
+                        data[dstIdx + 2] = data[srcIdx + 2];
+                    }
+                }
+            }
+        }
+        
+        function changeBackground() {
+            currentBg = document.getElementById('bgSelect').value;
+            let body = document.body;
+            
+            switch(currentBg) {
+                case 'space':
+                    body.style.background = 'radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%)';
+                    break;
+                case 'neon':
+                    body.style.background = 'linear-gradient(45deg, #ff0080, #ff8c00, #40e0d0)';
+                    break;
+                case 'ocean':
+                    body.style.background = 'linear-gradient(180deg, #74b9ff 0%, #0984e3 50%, #2d3436 100%)';
+                    break;
+                case 'fire':
+                    body.style.background = 'linear-gradient(45deg, #ff4757, #ff6348, #ff7675)';
+                    break;
+                case 'matrix':
+                    body.style.background = 'linear-gradient(180deg, #000 0%, #003300 100%)';
+                    body.className = '';
+                    break;
+                case 'neural':
+                    body.style.background = 'radial-gradient(ellipse at center, #1a1a2e 0%, #16213e 50%, #0f3460 100%)';
+                    body.className = 'bg-neural';
+                    break;
+                case 'corporate':
+                    body.style.background = 'linear-gradient(135deg, #2c3e50 0%, #34495e 25%, #2c3e50 50%, #34495e 75%, #2c3e50 100%)';
+                    body.className = 'bg-corporate';
+                    break;
+                case 'aurora':
+                    body.style.background = 'linear-gradient(45deg, #00c9ff 0%, #92fe9d 25%, #00c9ff 50%, #92fe9d 75%, #00c9ff 100%)';
+                    body.style.backgroundSize = '400% 400%';
+                    body.style.animation = 'gradientShift 8s ease infinite';
+                    body.className = '';
+                    break;
+                case 'cyber':
+                    body.style.background = '#0a0a0a';
+                    body.className = 'bg-cyber';
+                    break;
+                case 'diamond':
+                    body.style.background = 'conic-gradient(from 0deg at 50% 50%, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57, #ff6b6b)';
+                    body.style.backgroundSize = '200px 200px';
+                    body.className = '';
+                    break;
+                case 'holographic':
+                    body.style.background = 'linear-gradient(45deg, #ff0080, #ff8c00, #40e0d0, #ff0080, #ff8c00)';
+                    body.style.backgroundSize = '600% 600%';
+                    body.style.animation = 'gradientShift 3s ease infinite';
+                    body.className = '';
+                    break;
+                default:
+                    body.style.background = 'linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57)';
+                    body.className = '';
+            }
+        }
+        
+        function toggleAudioReactive() {
+            if (!audioReactive) {
+                navigator.mediaDevices.getUserMedia({ audio: true })
+                    .then(stream => {
+                        audioContext = new AudioContext();
+                        analyser = audioContext.createAnalyser();
+                        let source = audioContext.createMediaStreamSource(stream);
+                        source.connect(analyser);
+                        audioReactive = true;
+                        document.getElementById('audioText').textContent = 'Disable Audio';
+                        document.getElementById('audioIcon').className = 'fas fa-microphone-slash';
+                    });
+            } else {
+                audioReactive = false;
+                document.getElementById('audioText').textContent = 'Enable Audio';
+                document.getElementById('audioIcon').className = 'fas fa-microphone';
+            }
+        }
+        
+        function applyAudioReactive(imageData) {
+            let bufferLength = analyser.frequencyBinCount;
+            let dataArray = new Uint8Array(bufferLength);
+            analyser.getByteFrequencyData(dataArray);
+            
+            let avg = dataArray.reduce((a, b) => a + b) / bufferLength;
+            if (avg > 50) {
+                let data = imageData.data;
+                for (let i = 0; i < data.length; i += 4) {
+                    data[i] = Math.min(255, data[i] * (1 + avg / 255));
+                    data[i + 1] = Math.min(255, data[i + 1] * (1 + avg / 255));
+                    data[i + 2] = Math.min(255, data[i + 2] * (1 + avg / 255));
+                }
+            }
+        }
+        
+        function toggleParticles() {
+            particlesEnabled = !particlesEnabled;
+            let particles = document.querySelector('.particles');
+            particles.style.display = particlesEnabled ? 'block' : 'none';
+            document.getElementById('particleText').textContent = particlesEnabled ? 'Hide Particles' : 'Show Particles';
+        }
+        
+        function toggleScreenShake() {
+            screenShakeEnabled = !screenShakeEnabled;
+            document.getElementById('shakeText').textContent = screenShakeEnabled ? 'Stop Shake' : 'Screen Shake';
+            if (screenShakeEnabled) {
+                setInterval(() => {
+                    if (screenShakeEnabled) {
+                        document.body.style.transform = `translate(${Math.random() * 4 - 2}px, ${Math.random() * 4 - 2}px)`;
+                        setTimeout(() => document.body.style.transform = 'translate(0, 0)', 50);
+                    }
+                }, 100);
+            }
+        }
+        
+        function createParticles() {
+            let particleContainer = document.createElement('div');
+            particleContainer.className = 'particles';
+            document.body.appendChild(particleContainer);
+            
+            for (let i = 0; i < 50; i++) {
+                let particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.animationDuration = (Math.random() * 3 + 3) + 's';
+                particleContainer.appendChild(particle);
+            }
+        }
+        
+        async function toggleFaceDetection() {
+            if (!aiDetectionEnabled) {
+                if (!faceModel) {
+                    document.getElementById('faceToggle').textContent = 'Loading AI...';
+                    faceModel = await blazeface.load();
+                }
+                aiDetectionEnabled = true;
+                document.getElementById('faceToggle').textContent = 'Disable AI Face';
+            } else {
+                aiDetectionEnabled = false;
+                document.getElementById('faceToggle').textContent = 'AI Face Detection';
+            }
+        }
+        
+        async function toggleObjectDetection() {
+            if (!objectDetectionEnabled) {
+                if (!objectModel) {
+                    document.getElementById('objectToggle').textContent = 'Loading AI...';
+                    objectModel = await cocoSsd.load();
+                }
+                objectDetectionEnabled = true;
+                document.getElementById('objectToggle').textContent = 'Disable Objects';
+            } else {
+                objectDetectionEnabled = false;
+                document.getElementById('objectToggle').textContent = 'Object Recognition';
+            }
+        }
+        
+        async function detectFaces() {
+            try {
+                const predictions = await faceModel.estimateFaces(video, false);
+                
+                predictions.forEach(prediction => {
+                    const [x, y, width, height] = prediction.bbox;
+                    
+                    ctx.strokeStyle = '#00ff00';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(x, y, width, height);
+                    
+                    ctx.fillStyle = '#00ff00';
+                    ctx.font = '16px Arial';
+                    ctx.fillText('Face Detected', x, y - 10);
+                    
+                    ctx.font = '30px Arial';
+                    ctx.fillText('😎', x + width/2 - 15, y + height/2);
+                    
+                    facesDetected++;
+                });
+                
+                // Apply AR effects and gesture detection
+                applyAREffects(predictions);
+                detectGestures(predictions);
+            } catch (error) {
+                console.log('Face detection error:', error);
+            }
+        }
+        
+        async function detectObjects() {
+            try {
+                const predictions = await objectModel.detect(video);
+                
+                predictions.forEach(prediction => {
+                    const [x, y, width, height] = prediction.bbox;
+                    const score = Math.round(prediction.score * 100);
+                    
+                    ctx.strokeStyle = '#ff6b6b';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x, y, width, height);
+                    
+                    ctx.fillStyle = '#ff6b6b';
+                    ctx.font = '14px Arial';
+                    ctx.fillText(`${prediction.class} (${score}%)`, x, y - 5);
+                    
+                    objectsDetected++;
+                    if (!detectedObjects[prediction.class]) detectedObjects[prediction.class] = 0;
+                    detectedObjects[prediction.class]++;
+                });
+            } catch (error) {
+                console.log('Object detection error:', error);
+            }
+        }
+        
+        function showSection(sectionName) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(sectionName).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        function addToGallery(imageData) {
+            let galleryGrid = document.getElementById('galleryGrid');
+            let galleryItem = document.createElement('div');
+            galleryItem.className = 'gallery-item';
+            galleryItem.innerHTML = `
+                <img src="${imageData}" style="width: 100%; border-radius: 8px;">
+                <p>Photo ${photosTaken}</p>
+            `;
+            galleryGrid.appendChild(galleryItem);
+        }
+        
+        function updateDashboard() {
+            document.getElementById('photoCount').textContent = photosTaken;
+            document.getElementById('videoCount').textContent = videosRecorded;
+            document.getElementById('filterCount').textContent = filtersApplied;
+            document.getElementById('objectCount').textContent = objectsDetected;
+            document.getElementById('faceCount').textContent = facesDetected;
+            
+            let topObject = Object.keys(detectedObjects).reduce((a, b) => 
+                detectedObjects[a] > detectedObjects[b] ? a : b, 'None');
+            document.getElementById('topObject').textContent = topObject;
+            
+            let popularFiltersDiv = document.getElementById('popularFilters');
+            popularFiltersDiv.innerHTML = '';
+            Object.entries(filterUsage).forEach(([filter, count]) => {
+                let filterItem = document.createElement('div');
+                filterItem.className = 'stat-item';
+                filterItem.innerHTML = `<span>${filter}:</span><span>${count}</span>`;
+                popularFiltersDiv.appendChild(filterItem);
+            });
+        }
+        
+        function shareToSocial(platform) {
+            let imageData = canvas.toDataURL();
+            let text = 'Check out my SnapVision AI creation!';
+            
+            switch(platform) {
+                case 'facebook':
+                    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`);
+                    break;
+                case 'twitter':
+                    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`);
+                    break;
+                case 'instagram':
+                    alert('Save the image and share on Instagram!');
+                    break;
+            }
+        }
+        
+        window.onload = () => {
+            checkAuthentication();
+            createParticles();
+            createGeometricShapes();
+            updateDashboard();
+            initializeVoiceRecognition();
+            handleResize();
+        };
+        
+        function checkAuthentication() {
+            let savedUser = localStorage.getItem('snapvision_current_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                showMainApp();
+            } else {
+                showAuthModal();
+            }
+        }
+        
+        function showAuthModal() {
+            document.getElementById('authModal').style.display = 'flex';
+            document.getElementById('mainApp').classList.remove('authenticated');
+        }
+        
+        function closeAuthModal() {
+            if (currentUser) {
+                document.getElementById('authModal').style.display = 'none';
+            }
+        }
+        
+        function showMainApp() {
+            document.getElementById('authModal').style.display = 'none';
+            document.getElementById('mainApp').classList.add('authenticated');
+            
+            // Show welcome card
+            document.getElementById('welcomeCard').style.display = 'block';
+            document.getElementById('welcomeMessage').textContent = `Welcome back, ${currentUser.name}! 👋`;
+            
+            let avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.name)}&background=667eea&color=fff&rounded=true`;
+            document.getElementById('welcomeAvatar').src = avatarUrl;
+            
+            // Auto-hide welcome card after 5 seconds
+            setTimeout(() => {
+                closeWelcomeCard();
+            }, 5000);
+        }
+        
+        function showLogin() {
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('signupForm').style.display = 'none';
+            document.getElementById('forgotForm').style.display = 'none';
+        }
+        
+        function showSignup() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('signupForm').style.display = 'block';
+            document.getElementById('forgotForm').style.display = 'none';
+        }
+        
+        function showForgotPassword() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('signupForm').style.display = 'none';
+            document.getElementById('forgotForm').style.display = 'block';
+        }
+        
+        function login() {
+            let email = document.getElementById('loginEmail').value;
+            let password = document.getElementById('loginPassword').value;
+            
+            if (!email || !password) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            if (users[email] && users[email].password === password) {
+                currentUser = users[email];
+                localStorage.setItem('snapvision_current_user', JSON.stringify(currentUser));
+                showMainApp();
+                alert('Login successful!');
+            } else {
+                alert('Invalid email or password');
+            }
+        }
+        
+        function signup() {
+            let name = document.getElementById('signupName').value;
+            let email = document.getElementById('signupEmail').value;
+            let password = document.getElementById('signupPassword').value;
+            
+            if (!name || !email || !password) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            if (users[email]) {
+                alert('Email already exists');
+                return;
+            }
+            
+            users[email] = {
+                name: name,
+                email: email,
+                password: password,
+                joinDate: new Date().toISOString()
+            };
+            
+            localStorage.setItem('snapvision_users', JSON.stringify(users));
+            currentUser = users[email];
+            localStorage.setItem('snapvision_current_user', JSON.stringify(currentUser));
+            
+            showMainApp();
+            alert('Account created successfully!');
+        }
+        
+        function sendResetCode() {
+            let email = document.getElementById('forgotEmail').value;
+            
+            if (!email || !users[email]) {
+                alert('Email not found');
+                return;
+            }
+            
+            let resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+            resetCodes[email] = resetCode;
+            
+            alert(`Reset code: ${resetCode} (In production, this would be sent via email)`);
+            document.getElementById('resetCodeSection').style.display = 'block';
+        }
+        
+        function resetPassword() {
+            let email = document.getElementById('forgotEmail').value;
+            let code = document.getElementById('resetCode').value;
+            let newPassword = document.getElementById('newPassword').value;
+            
+            if (resetCodes[email] !== code) {
+                alert('Invalid reset code');
+                return;
+            }
+            
+            users[email].password = newPassword;
+            localStorage.setItem('snapvision_users', JSON.stringify(users));
+            delete resetCodes[email];
+            
+            alert('Password reset successfully!');
+            showLogin();
+        }
+        
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('snapvision_current_user');
+            document.getElementById('welcomeCard').style.display = 'none';
+            showAuthModal();
+            showLogin();
+        }
+        
+        function closeWelcomeCard() {
+            let card = document.getElementById('welcomeCard');
+            card.style.animation = 'slideInRight 0.3s ease-in reverse';
+            setTimeout(() => {
+                card.style.display = 'none';
+            }, 300);
+        }
+        
+        function toggleSidebar() {
+            let sidebar = document.getElementById('sidebar');
+            let mainWrapper = document.querySelector('.main-wrapper');
+            
+            if (window.innerWidth <= 768) {
+                sidebar.classList.toggle('mobile-open');
+            } else {
+                sidebar.classList.toggle('collapsed');
+                mainWrapper.classList.toggle('sidebar-collapsed');
+            }
+        }
+        
+        function handleResize() {
+            let sidebar = document.getElementById('sidebar');
+            let mainWrapper = document.querySelector('.main-wrapper');
+            
+            if (window.innerWidth <= 768) {
+                sidebar.classList.remove('collapsed');
+                mainWrapper.classList.remove('sidebar-collapsed');
+            } else {
+                sidebar.classList.remove('mobile-open');
+            }
+        }
+        
+        window.addEventListener('resize', handleResize);
+        
+        // Close mobile sidebar when clicking outside
+        document.addEventListener('click', function(event) {
+            if (window.innerWidth <= 768) {
+                let sidebar = document.getElementById('sidebar');
+                let toggle = document.querySelector('.sidebar-toggle');
+                
+                if (!sidebar.contains(event.target) && !toggle.contains(event.target)) {
+                    sidebar.classList.remove('mobile-open');
+                }
+            }
+        });
+        
+        function showSection(sectionName) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(sectionName).classList.add('active');
+            event.target.classList.add('active');
+            
+            let sectionTitles = {
+                'camera': 'Live Studio',
+                'gallery': 'My Gallery', 
+                'dashboard': 'Analytics',
+                'studio': 'AI Studio',
+                'social': 'Social Hub',
+                'settings': 'Settings',
+                'premium': 'Premium'
+            };
+            
+            document.getElementById('currentSection').textContent = sectionTitles[sectionName] || sectionName;
+        }
+        
+        function toggleNotifications() {
+            let panel = document.getElementById('notificationPanel');
+            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+        }
+        
+        function toggleThemes() {
+            let panel = document.getElementById('themeSelector');
+            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+        }
+        
+        function setTheme(theme) {
+            let body = document.body;
+            switch(theme) {
+                case 'dark':
+                    body.style.background = 'linear-gradient(45deg, #2c3e50, #34495e, #2c3e50)';
+                    break;
+                case 'neon':
+                    body.style.background = 'linear-gradient(45deg, #ff0080, #ff8c00, #40e0d0)';
+                    break;
+                default:
+                    body.style.background = 'linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57)';
+            }
+            toggleThemes();
+        }
+        
+        function quickCapture() {
+            if (currentUser) {
+                capturePhoto();
+            } else {
+                alert('Please login first');
+            }
+        }
+        
+        function quickRecord() {
+            if (currentUser) {
+                startRecording();
+            } else {
+                alert('Please login first');
+            }
+        }
+        
+        function quickShare() {
+            if (currentUser) {
+                shareToSocial('twitter');
+            } else {
+                alert('Please login first');
+            }
+        }
+        
+        function toggleARMode() {
+            arEnabled = !arEnabled;
+            document.getElementById('arToggle').textContent = arEnabled ? 'Disable AR' : 'Enable AR';
+        }
+        
+        function changeAREffect() {
+            currentAREffect = document.getElementById('arEffects').value;
+        }
+        
+        function applyAREffects(predictions) {
+            if (!arEnabled || currentAREffect === 'none') return;
+            
+            predictions.forEach(prediction => {
+                const [x, y, width, height] = prediction.bbox;
+                
+                switch(currentAREffect) {
+                    case 'crown':
+                        ctx.font = '40px Arial';
+                        ctx.fillText('👑', x + width/2 - 20, y - 10);
+                        break;
+                    case 'glasses':
+                        ctx.font = '30px Arial';
+                        ctx.fillText('😎', x + width/2 - 15, y + height/3);
+                        break;
+                    case 'mask':
+                        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+                        ctx.fillRect(x + width*0.2, y + height*0.4, width*0.6, height*0.4);
+                        break;
+                    case 'particles':
+                        for(let i = 0; i < 5; i++) {
+                            ctx.font = '20px Arial';
+                            ctx.fillText('✨', x + Math.random()*width, y + Math.random()*height);
+                        }
+                        break;
+                }
+            });
+        }
+        
+        function initializeVoiceRecognition() {
+            if ('webkitSpeechRecognition' in window) {
+                recognition = new webkitSpeechRecognition();
+                recognition.continuous = true;
+                recognition.interimResults = false;
+                
+                recognition.onresult = function(event) {
+                    let command = event.results[event.results.length-1][0].transcript.toLowerCase();
+                    processVoiceCommand(command);
+                };
+            }
+        }
+        
+        function toggleVoiceControl() {
+            voiceControlEnabled = !voiceControlEnabled;
+            document.getElementById('voiceToggle').textContent = voiceControlEnabled ? 'Stop Voice' : 'Voice Control';
+            
+            if (voiceControlEnabled && recognition) {
+                recognition.start();
+            } else if (recognition) {
+                recognition.stop();
+            }
+        }
+        
+        function processVoiceCommand(command) {
+            if (command.includes('take photo') || command.includes('capture')) {
+                capturePhoto();
+            } else if (command.includes('record') || command.includes('video')) {
+                startRecording();
+            } else if (command.includes('filter')) {
+                // Cycle through filters
+                let select = document.getElementById('filterSelect');
+                let currentIndex = select.selectedIndex;
+                select.selectedIndex = (currentIndex + 1) % select.options.length;
+                changeFilter();
+            }
+        }
+        
+        function toggleGestureControl() {
+            gestureControlEnabled = !gestureControlEnabled;
+            document.getElementById('gestureToggle').textContent = gestureControlEnabled ? 'Stop Gestures' : 'Hand Gestures';
+        }
+        
+        function detectGestures(predictions) {
+            if (!gestureControlEnabled) return;
+            
+            // Simple gesture detection based on face position
+            predictions.forEach(prediction => {
+                const [x, y, width, height] = prediction.bbox;
+                
+                // If face moves to left side, change filter
+                if (x < canvas.width * 0.3) {
+                    let select = document.getElementById('filterSelect');
+                    let currentIndex = select.selectedIndex;
+                    select.selectedIndex = (currentIndex + 1) % select.options.length;
+                    changeFilter();
+                }
+                
+                // If face moves to right side, take photo
+                if (x > canvas.width * 0.7) {
+                    capturePhoto();
+                }
+            });
+        }
+        
+        function startLiveStream() {
+            isLiveStreaming = !isLiveStreaming;
+            document.getElementById('liveText').textContent = isLiveStreaming ? 'Stop Live' : 'Go Live';
+            
+            if (isLiveStreaming) {
+                // Simulate viewer count
+                let viewers = 0;
+                setInterval(() => {
+                    if (isLiveStreaming) {
+                        viewers += Math.floor(Math.random() * 3);
+                        document.getElementById('viewerCount').textContent = `Viewers: ${viewers}`;
+                    }
+                }, 2000);
+            }
+        }
+        
+        function startCollabSession() {
+            collaborativeMode = true;
+            alert('Collaboration session started! Share this link with friends.');
+        }
+        
+        function joinCollabSession() {
+            let sessionId = prompt('Enter collaboration session ID:');
+            if (sessionId) {
+                alert(`Joined session: ${sessionId}`);
+            }
+        }
+        
+        function applyStyleTransfer() {
+            let style = document.getElementById('styleSelect').value;
+            // Simulate style transfer effect
+            if (style !== 'none') {
+                let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                let data = imageData.data;
+                
+                for (let i = 0; i < data.length; i += 4) {
+                    switch(style) {
+                        case 'vangogh':
+                            data[i] = Math.min(255, data[i] * 1.2);
+                            data[i + 1] = Math.min(255, data[i + 1] * 0.8);
+                            break;
+                        case 'picasso':
+                            data[i] = data[i] * 0.7;
+                            data[i + 2] = Math.min(255, data[i + 2] * 1.3);
+                            break;
+                        case 'monet':
+                            data[i + 1] = Math.min(255, data[i + 1] * 1.1);
+                            data[i + 2] = Math.min(255, data[i + 2] * 1.1);
+                            break;
+                    }
+                }
+                
+                ctx.putImageData(imageData, 0, 0);
+            }
+        }
+        
+        function toggleBackgroundRemoval() {
+            // Simulate background removal
+            alert('Background removal feature activated!');
+        }
+        
+        function toggleMotionTracking() {
+            alert('Motion tracking enabled! Move around to see tracking.');
+        }
+        
+        function createGeometricShapes() {
+            for (let i = 0; i < 10; i++) {
+                let shape = document.createElement('div');
+                shape.style.position = 'fixed';
+                shape.style.width = Math.random() * 20 + 10 + 'px';
+                shape.style.height = shape.style.width;
+                shape.style.background = `rgba(255,255,255,${Math.random() * 0.3 + 0.1})`;
+                shape.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                shape.style.left = Math.random() * 100 + '%';
+                shape.style.top = Math.random() * 100 + '%';
+                shape.style.animation = `float ${Math.random() * 10 + 5}s ease-in-out infinite`;
+                shape.style.animationDelay = Math.random() * 5 + 's';
+                shape.style.pointerEvents = 'none';
+                shape.style.zIndex = '-1';
+                document.body.appendChild(shape);
+            }
+        }
+    </script>
+</body>
+</html>
